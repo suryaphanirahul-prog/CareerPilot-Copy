@@ -55,13 +55,18 @@ export default function Jobs() {
   const [, setTick] = useState(0);
 
   useEffect(() => {
-    fetch("/api/jobs")
-      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Job feed is unavailable."))))
-      .then((data) => {
-        setJobs(data.jobs);
-        setFeed({ loading: false, error: "", sources: data.sources });
-      })
-      .catch((e) => setFeed({ loading: false, error: e.message, sources: [] }));
+    const load = (url) => fetch(url)
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))));
+
+    Promise.allSettled([load("/api/jobs"), load("/api/jobspipe")]).then((results) => {
+      const ok = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
+      setJobs(ok.flatMap((d) => d.jobs));
+      setFeed({
+        loading: false,
+        error: ok.length ? "" : "Job feed is unavailable.",
+        sources: ok.flatMap((d) => d.sources),
+      });
+    });
   }, []);
 
   const track = (job, status) => {
