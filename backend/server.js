@@ -26,6 +26,22 @@ app.get("/api/health", (req, res) => {
   });
 });
 
+// Setup check: reports status only, never the secret values
+app.get("/api/check", async (req, res) => {
+  const url = process.env.DATABASE_URL || "";
+  const result = {
+    DATABASE_URL: !url ? "MISSING" : /^postgres(ql)?:\/\//.test(url) ? "set" : "WRONG FORMAT (must start with postgresql://)",
+    JWT_SECRET: process.env.JWT_SECRET ? "set" : "MISSING",
+  };
+  try {
+    await pool.query("SELECT id, name, email, password FROM users LIMIT 1");
+    result.database = "OK";
+  } catch (error) {
+    result.database = `FAILED (${error.code || error.name})`;
+  }
+  res.json(result);
+});
+
 // PostgreSQL connection test
 app.get("/api/db-test", async (req, res) => {
   try {
