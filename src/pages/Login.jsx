@@ -13,7 +13,7 @@ import {
 } from "lucide-react";
 import "./Auth.css";
 
-const API_URL = "http://localhost:5000/api/auth";
+const API_URL = `${import.meta.env.VITE_API_URL || ""}/api/auth`;
 
 export default function Login() {
   const navigate = useNavigate();
@@ -54,6 +54,7 @@ export default function Login() {
 
       // Save authentication details
       localStorage.setItem("jobportal_token", data.token);
+      localStorage.setItem("jobportal_account", JSON.stringify(data.user));
       localStorage.setItem("jobportal_user", data.user.email);
       localStorage.setItem(
         "jobportal_user_data",

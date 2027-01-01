@@ -8,7 +8,6 @@ import {
   Settings,
   LogOut,
   UploadCloud,
-  Bell,
   CheckCircle,
   AlertCircle,
   ArrowUpRight,
@@ -294,14 +293,6 @@ export default function Dashboard() {
           </div>
 
           <div className="cp-topbar-right">
-
-            <button
-              className="cp-icon-button"
-              aria-label="Notifications"
-            >
-              <Bell size={20} />
-              <span />
-            </button>
 
             <div className="cp-profile">
 
