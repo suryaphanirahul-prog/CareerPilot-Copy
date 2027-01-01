@@ -1,6 +1,7 @@
 {
   "rewrites": [
     { "source": "/api/jobs", "destination": "/api/jobs" },
+    { "source": "/api/jobspipe", "destination": "/api/jobspipe" },
     { "source": "/api/(.*)", "destination": "/api/index" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]

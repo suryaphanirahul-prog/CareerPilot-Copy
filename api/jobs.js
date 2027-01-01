@@ -9,7 +9,7 @@ const SKILLS = ["Java", "Spring Boot", "Microservices", "REST API", "SQL", "Pyth
   "JavaScript", "TypeScript", "Node.js", "AWS", "Azure", "Docker", "Kubernetes", "Kafka", "Git", "C#", "C++",
   "MongoDB", "PostgreSQL", "MySQL"];
 
-const skillsIn = (text) => SKILLS.filter((s) =>
+export const skillsIn = (text) => SKILLS.filter((s) =>
   new RegExp(`(^|[^a-z0-9])${s.replace(/[.+#]/g, "\\$&")}($|[^a-z0-9+#])`, "i").test(text));
 
 const job = (id, title, company, location, applyUrl, source, text = "") => ({
