@@ -59,7 +59,7 @@ export default function Jobs() {
     const load = (url) => fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error("unavailable"))));
 
-    Promise.allSettled([load("/api/jobs"), load("/api/jobspipe")]).then((results) => {
+    const refresh = () => Promise.allSettled([load("/api/jobs"), load("/api/jobspipe")]).then((results) => {
       const ok = results.filter((r) => r.status === "fulfilled").map((r) => r.value);
       setJobs(ok.flatMap((d) => d.jobs));
       setFeed({
@@ -68,6 +68,10 @@ export default function Jobs() {
         sources: ok.flatMap((d) => d.sources),
       });
     });
+
+    refresh();
+    const timer = setInterval(refresh, 6 * 60 * 60 * 1000);
+    return () => clearInterval(timer);
   }, []);
 
   const [account, setAccount] = useState(null);
@@ -599,6 +603,7 @@ export default function Jobs() {
             <div className="credit-bar">
               <span>{account.admin ? "Owner: unlimited applies" : `${account.remaining} applies left`}</span>
               {!account.admin && <button onClick={() => navigate("/upgrade")}>Buy more (₹1 each)</button>}
+              <button onClick={() => navigate("/upgrade?plan=alerts")}>Job alerts by email (₹2)</button>
             </div>
           )}
           {applyError && <p role="alert">{applyError}</p>}

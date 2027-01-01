@@ -12,6 +12,10 @@ export function ensureSchema() {
     CREATE TABLE IF NOT EXISTS payments (
       id SERIAL PRIMARY KEY, email TEXT NOT NULL, credits INT NOT NULL, utr TEXT NOT NULL UNIQUE,
       status TEXT NOT NULL DEFAULT 'pending', created_at TIMESTAMPTZ NOT NULL DEFAULT now());
+    ALTER TABLE payments ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'credits';
+    CREATE TABLE IF NOT EXISTS subscriptions (
+      email TEXT PRIMARY KEY, expires_at TIMESTAMPTZ NOT NULL, emails BOOLEAN NOT NULL DEFAULT true);
+    CREATE TABLE IF NOT EXISTS seen_jobs (job_id TEXT PRIMARY KEY, first_seen TIMESTAMPTZ NOT NULL DEFAULT now());
   `).catch((e) => { ready = undefined; throw e; });
   return ready;
 }

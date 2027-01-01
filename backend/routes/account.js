@@ -20,14 +20,18 @@ router.use(async (req, res, next) => {
 
 async function balance(db, email) {
   const { rows } = await db.query(
-    `SELECT (SELECT COALESCE(SUM(credits),0) FROM payments WHERE email=$1 AND status='approved')::int AS paid,
+    `SELECT (SELECT COALESCE(SUM(credits),0) FROM payments WHERE email=$1 AND status='approved' AND kind='credits')::int AS paid,
             (SELECT COUNT(*) FROM unlocks WHERE email=$1)::int AS used`, [email]);
   return Math.max(0, FREE() + rows[0].paid - rows[0].used);
 }
 
 router.get("/me", async (req, res, next) => {
   try {
+    const sub = await pool.query(
+      "SELECT expires_at, emails FROM subscriptions WHERE email=$1 AND expires_at > now()", [req.user.email]);
     res.json({
+      subscription: sub.rows[0] || null,
+      subPrice: 2,
       email: req.user.email,
       admin: isAdmin(req.user.email),
       remaining: await balance(pool, req.user.email),
@@ -69,17 +73,18 @@ router.post("/unlock", async (req, res, next) => {
 });
 
 router.post("/payments", async (req, res, next) => {
-  const credits = Number(req.body.credits);
+  const kind = req.body.kind === "subscription" ? "subscription" : "credits";
+  const credits = kind === "subscription" ? 2 : Number(req.body.credits); // amount in rupees
   const utr = String(req.body.utr || "").trim();
-  if (!PACKS.includes(credits) || !/^\d{12}$/.test(utr)) {
+  if ((kind === "credits" && !PACKS.includes(credits)) || !/^\d{12}$/.test(utr)) {
     return res.status(400).json({ message: "Enter the 12-digit UPI reference (UTR) number." });
   }
   try {
     const result = await pool.query(
-      "INSERT INTO payments (email, credits, utr) VALUES ($1,$2,$3) ON CONFLICT (utr) DO NOTHING",
-      [req.user.email, credits, utr]);
+      "INSERT INTO payments (email, credits, utr, kind) VALUES ($1,$2,$3,$4) ON CONFLICT (utr) DO NOTHING",
+      [req.user.email, credits, utr, kind]);
     if (!result.rowCount) return res.status(409).json({ message: "This reference number was already used." });
-    res.status(201).json({ message: "Sent. Applies are added after the owner confirms your payment." });
+    res.status(201).json({ message: "Sent. It is activated after the owner confirms your payment." });
   } catch (e) { next(e); }
 });
 
@@ -87,7 +92,7 @@ router.get("/payments", async (req, res, next) => {
   try {
     const admin = isAdmin(req.user.email);
     const { rows } = await pool.query(
-      `SELECT id, email, credits, utr, status, created_at FROM payments
+      `SELECT id, email, credits, utr, kind, status, created_at FROM payments
        ${admin ? "" : "WHERE email=$1"} ORDER BY (status='pending') DESC, id DESC LIMIT 100`,
       admin ? [] : [req.user.email]);
     res.json({ payments: rows });
@@ -98,8 +103,21 @@ router.post("/payments/:id", async (req, res, next) => {
   if (!isAdmin(req.user.email)) return res.status(403).json({ message: "Owner only." });
   const status = req.body.approve ? "approved" : "rejected";
   try {
-    await pool.query("UPDATE payments SET status=$1 WHERE id=$2 AND status='pending'", [status, Number(req.params.id) || 0]);
+    await pool.query(`WITH done AS (
+         UPDATE payments SET status=$1 WHERE id=$2 AND status='pending' RETURNING email, kind, status)
+       INSERT INTO subscriptions (email, expires_at)
+       SELECT email, now() + interval '30 days' FROM done WHERE kind='subscription' AND status='approved'
+       ON CONFLICT (email) DO UPDATE SET emails=true,
+         expires_at = GREATEST(subscriptions.expires_at, now()) + interval '30 days'`,
+      [status, Number(req.params.id) || 0]);
     res.json({ status });
+  } catch (e) { next(e); }
+});
+
+router.post("/emails", async (req, res, next) => {
+  try {
+    await pool.query("UPDATE subscriptions SET emails=$1 WHERE email=$2", [Boolean(req.body.on), req.user.email]);
+    res.json({ on: Boolean(req.body.on) });
   } catch (e) { next(e); }
 });
 

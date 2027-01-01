@@ -1,4 +1,4 @@
-// JobsPipe feed for India. Each job returned costs 1 credit, so cache for a day.
+// JobsPipe feed for India. Each job returned costs 1 credit, so cache for 6 hours.
 import { skillsIn } from "./jobs.js";
 import { hideLinks } from "../backend/applyToken.js";
 
@@ -39,7 +39,7 @@ export default async function handler(req, res) {
       skills: skillsIn(`${j.job_title} ${j.description || ""}`),
     }));
 
-    res.setHeader("Cache-Control", "s-maxage=86400, stale-while-revalidate=3600");
+    res.setHeader("Cache-Control", "s-maxage=21600, stale-while-revalidate=3600");
     res.status(200).json({ jobs: hideLinks(jobs), sources: [{ name: "JobsPipe", count: jobs.length }] });
   } catch {
     res.status(502).json({ message: "Could not reach JobsPipe" });
