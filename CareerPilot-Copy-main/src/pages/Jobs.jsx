@@ -33,7 +33,7 @@ import { matchJobs } from "../utils/jobMatcher";
 import "./Jobs.css";
 
 const RESUME_KEY = "jobportal_resume_text";
-const THEME_KEY = "jobportal_theme";
+const THEME_KEY = "careerpilot_theme";
 
 export default function Jobs() {
   const navigate = useNavigate();

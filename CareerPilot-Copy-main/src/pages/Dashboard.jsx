@@ -30,8 +30,9 @@ export default function Dashboard() {
   const email = localStorage.getItem("jobportal_user");
 
   const [resume, setResume] = useState(null);
+  const [resumeVersions, setResumeVersions] = useState([]);
+  const [accountRole, setAccountRole] = useState(() => { try { return JSON.parse(localStorage.getItem("jobportal_user_data")||"{}").role || "user"; } catch { return "user"; } });
   const [mobileMenu, setMobileMenu] = useState(false);
-  const [profileOpen, setProfileOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -44,6 +45,17 @@ export default function Dashboard() {
       return null;
     }
   });
+
+  useEffect(() => {
+    const token=localStorage.getItem("jobportal_token");
+    if(!token) return;
+    fetch(`${import.meta.env.VITE_API_URL || ""}/api/account/profile`,{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.ok?r.json():null).then(d=>{
+      if(d?.user){setAccountRole(d.user.role||"user");localStorage.setItem("jobportal_user_data",JSON.stringify(d.user));if(d.user.role === "admin") navigate("/admin",{replace:true});}
+    }).catch(()=>{});
+    fetch(`${import.meta.env.VITE_API_URL || ""}/api/account/resumes`,{headers:{Authorization:`Bearer ${token}`}}).then(r=>r.ok?r.json():null).then(d=>{
+      const list=d?.resumes||[];setResumeVersions(list);if(list[0])localStorage.setItem("jobportal_resume_name",list[0].file_name);
+    }).catch(()=>{});
+  },[]);
 
   // Protect dashboard
   useEffect(() => {
@@ -132,7 +144,11 @@ export default function Dashboard() {
         "jobportal_resume_name",
         file.name
       );
-
+      const token=localStorage.getItem("jobportal_token");
+      const base64=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(",")[1]);reader.onerror=reject;reader.readAsDataURL(file);});
+      const saved=await fetch(`${import.meta.env.VITE_API_URL || ""}/api/account/resumes`,{method:"POST",headers:{Authorization:`Bearer ${token}`,"Content-Type":"application/json"},body:JSON.stringify({fileName:file.name,mimeType:file.type|| (file.name.toLowerCase().endsWith('.pdf')?'application/pdf':'application/vnd.openxmlformats-officedocument.wordprocessingml.document'),data:base64})});
+      const savedData=await saved.json();if(!saved.ok)throw new Error(savedData.message||"Resume could not be saved to your account.");
+      setResumeVersions(current=>[savedData.resume,...current]);
       setAnalysis(result);
 
     } catch (err) {
@@ -295,17 +311,20 @@ export default function Dashboard() {
 
           <div className="cp-topbar-right">
 
-            <div className="cp-profile-wrap">
-              <button className="cp-profile cp-profile-trigger" onClick={() => setProfileOpen((open) => !open)} aria-expanded={profileOpen} aria-label="Open account menu">
-                <div className="cp-avatar">{(userName || "U").charAt(0).toUpperCase()}</div>
-                <div><strong>{userName}</strong><small>Personal Account</small></div>
-                <span className="cp-profile-chevron">⌄</span>
-              </button>
-              {profileOpen && <div className="cp-profile-menu">
-                <div className="cp-profile-menu-head"><strong>{userName}</strong><small>{email}</small></div>
-                <button onClick={() => { setProfileOpen(false); navigate("/settings"); }}><Settings size={16}/> Account settings</button>
-                <button onClick={() => { setProfileOpen(false); logout(); }}><LogOut size={16}/> Sign out</button>
-              </div>}
+            <div className="cp-profile">
+
+              <div className="cp-avatar">
+                {(userName || "U")
+                  .charAt(0)
+                  .toUpperCase()}
+              </div>
+
+              <div>
+                <strong>{userName}</strong>
+                <small>{accountRole === "admin" ? "Administrator" : "Personal Account"}</small>
+              </div>
+              {accountRole === "admin" && <span className="role-pill admin">ADMIN</span>}
+
             </div>
 
           </div>
@@ -557,7 +576,7 @@ export default function Dashboard() {
 
                   <div>
                     <strong>{resumeName}</strong>
-                    <small>Resume available</small>
+                    <small>{resumeVersions.length || 1} saved version(s) · previous files are kept in Settings</small>
                   </div>
 
                   <CheckCircle

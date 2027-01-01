@@ -61,7 +61,7 @@ export default function Login() {
         JSON.stringify(data.user)
       );
 
-      navigate("/dashboard", { replace: true });
+      navigate(data.user.role === "admin" ? "/admin" : "/dashboard", { replace: true });
 
     } catch (err) {
       setError(

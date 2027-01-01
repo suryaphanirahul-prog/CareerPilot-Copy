@@ -8,11 +8,18 @@ import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
 import Applications from "./pages/Applications";
 import Settings from "./pages/Settings";
+import AdminDashboard from "./pages/AdminDashboard";
 
 function ProtectedRoute({ children }) {
   const user = localStorage.getItem("jobportal_user");
 
   return user ? children : <Navigate to="/" replace />;
+}
+
+function AdminRoute({ children }) {
+  let user = null;
+  try { user = JSON.parse(localStorage.getItem("jobportal_user_data") || "null"); } catch { user = null; }
+  return user?.role === "admin" ? children : <Navigate to="/dashboard" replace />;
 }
 
 function PublicRoute({ children }) {
@@ -25,6 +32,8 @@ export default function App() {
   useEffect(() => {
     const savedTheme = localStorage.getItem("careerpilot_theme") || "light";
     document.documentElement.setAttribute("data-theme", savedTheme);
+    document.documentElement.style.setProperty("--primary", localStorage.getItem("careerpilot_accent") || "#635bdb");
+    document.documentElement.style.setProperty("--careerpilot-accent", localStorage.getItem("careerpilot_accent") || "#635bdb");
   }, []);
 
   return (
@@ -56,6 +65,7 @@ export default function App() {
 
       <Route path="/applications" element={<ProtectedRoute><Applications /></ProtectedRoute>} />
       <Route path="/settings" element={<ProtectedRoute><Settings /></ProtectedRoute>} />
+      <Route path="/admin" element={<ProtectedRoute><AdminRoute><AdminDashboard /></AdminRoute></ProtectedRoute>} />
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

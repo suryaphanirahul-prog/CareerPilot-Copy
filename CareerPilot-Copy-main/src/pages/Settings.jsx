@@ -1,45 +1,42 @@
-import React, { useState } from "react";
-import { Link } from "react-router-dom";
-import { ArrowLeft, UserRound, Palette, BellRing, ShieldCheck, FileText, Sun, Moon, Save, Trash2, CheckCircle2 } from "lucide-react";
-import "./Pages.css";
-
-export default function Settings() {
-  const email = localStorage.getItem("jobportal_user") || "";
-  let account = {};
-  try { account = JSON.parse(localStorage.getItem("jobportal_account") || "{}"); } catch { account = {}; }
-  const [theme, setTheme] = useState(localStorage.getItem("careerpilot_theme") || localStorage.getItem("jobportal_theme") || "light");
-  const [scanFrequency, setScanFrequency] = useState(localStorage.getItem("careerpilot_scan_frequency") || "6");
-  const [applicationMode, setApplicationMode] = useState(localStorage.getItem("careerpilot_application_mode") || "approval");
-  const [emailProvider, setEmailProvider] = useState(localStorage.getItem("careerpilot_email_provider") || "both");
-  const [message, setMessage] = useState("");
-  const [confirmClear, setConfirmClear] = useState(false);
-  const save = () => {
-    localStorage.setItem("careerpilot_theme", theme);
-    localStorage.setItem("jobportal_theme", theme);
-    document.documentElement.setAttribute("data-theme", theme);
-    localStorage.setItem("careerpilot_scan_frequency", scanFrequency);
-    localStorage.setItem("careerpilot_application_mode", applicationMode);
-    localStorage.setItem("careerpilot_email_provider", emailProvider);
-    setMessage("Your preferences have been saved in this browser.");
-  };
-  const clearResume = () => {
-    ["jobportal_resume_text", "jobportal_resume_name", "jobportal_analysis"].forEach(k=>localStorage.removeItem(k));
-    setMessage("Resume data removed from this browser.");
-    setConfirmClear(false);
-  };
-  return <div className="cp-page">
-    <header className="cp-page-top"><Link className="cp-back-link" to="/dashboard"><ArrowLeft size={17}/> Dashboard</Link><span className="cp-page-kicker">PREFERENCES & ACCOUNT</span></header>
-    <section className="cp-page-heading"><div><span className="cp-page-eyebrow">MAKE IT YOURS</span><h1>Settings</h1><p>Manage your profile, job discovery preferences and privacy controls.</p></div></section>
-    <section className="cp-settings-layout">
-      <div className="cp-settings-main">
-        <article className="cp-panel cp-setting-card"><div className="cp-setting-title"><div className="cp-setting-icon"><UserRound size={19}/></div><div><h2>Profile</h2><p>Your CareerPilot account details.</p></div></div><div className="cp-profile-summary"><div className="cp-large-avatar">{(account.name || email || "U").slice(0,1).toUpperCase()}</div><div><strong>{account.name || "CareerPilot user"}</strong><span>{email}</span><small>Personal workspace</small></div></div><div className="cp-readonly-note"><ShieldCheck size={17}/> Account details are managed by your sign-in account.</div></article>
-        <article className="cp-panel cp-setting-card"><div className="cp-setting-title"><div className="cp-setting-icon"><Palette size={19}/></div><div><h2>Appearance</h2><p>Choose the look that feels comfortable.</p></div></div><div className="cp-choice-row"><button className={`cp-theme-choice ${theme==="light"?"selected":""}`} onClick={()=>setTheme("light")}><Sun size={20}/><span><b>Light</b><small>Bright and clean</small></span></button><button className={`cp-theme-choice ${theme==="dark"?"selected":""}`} onClick={()=>setTheme("dark")}><Moon size={20}/><span><b>Dark</b><small>Easy on the eyes</small></span></button></div></article>
-        <article className="cp-panel cp-setting-card"><div className="cp-setting-title"><div className="cp-setting-icon"><BellRing size={19}/></div><div><h2>Job discovery & automation</h2><p>Set your preferred scanning and application workflow.</p></div></div><div className="cp-setting-fields"><label>Job scan frequency<select value={scanFrequency} onChange={e=>setScanFrequency(e.target.value)}><option value="6">Every 6 hours</option><option value="12">Every 12 hours</option><option value="24">Once a day</option><option value="manual">Manual only</option></select><small>Preference only — a scheduled scanner must be configured on the backend to run automatically.</small></label><label>Application mode<select value={applicationMode} onChange={e=>setApplicationMode(e.target.value)}><option value="approval">Ask for approval before applying</option><option value="manual">Manual applications only</option></select></label><label>Email provider<select value={emailProvider} onChange={e=>setEmailProvider(e.target.value)}><option value="both">Gmail and Outlook</option><option value="gmail">Gmail</option><option value="outlook">Outlook</option></select><small>Selection is saved as a preference; no mailbox is connected by this setting.</small></label></div></article>
-        <article className="cp-panel cp-setting-card"><div className="cp-setting-title"><div className="cp-setting-icon"><FileText size={19}/></div><div><h2>Resume data</h2><p>Remove locally stored resume information.</p></div></div><p className="cp-setting-description">This clears the resume text, file name and latest analysis stored in this browser. It does not delete a file from your computer.</p><button className="cp-danger-outline" onClick={()=>setConfirmClear(true)}><Trash2 size={16}/> Clear resume data</button></article>
-        <div className="cp-settings-footer"><button className="cp-primary-link" onClick={save}><Save size={17}/> Save preferences</button>{message && <span className="cp-save-message" role="status"><CheckCircle2 size={16}/>{message}</span>}</div>
-      </div>
-      <aside className="cp-settings-aside"><div className="cp-aside-symbol"><ShieldCheck size={24}/></div><h3>Your account, your control</h3><p>CareerPilot keeps these settings in your browser. Backend scheduling, connected email and administrator permissions require server-side setup.</p><Link to="/applications">Go to application tracker →</Link></aside>
-    </section>
-    {confirmClear && <div className="cp-modal-backdrop" onClick={()=>setConfirmClear(false)}><div className="cp-confirm-modal" role="dialog" aria-modal="true" onClick={e=>e.stopPropagation()}><h3>Clear resume data?</h3><p>Your locally stored resume text and analysis will be removed. You can upload your resume again later.</p><div><button className="cp-secondary-btn" onClick={()=>setConfirmClear(false)}>Cancel</button><button className="cp-danger-btn" onClick={clearResume}>Clear data</button></div></div></div>}
-  </div>;
+import React,{useEffect,useState} from 'react';
+import {Link} from 'react-router-dom';
+import {ArrowLeft,Palette,ShieldCheck,CreditCard,FileText,Download,CheckCircle2,Sparkles,Sun,Moon,GlassWater,RefreshCw} from 'lucide-react';
+import './Pages.css';
+const API=`${import.meta.env.VITE_API_URL || ''}/api/account`;
+const themes=[{id:'light',name:'Light',desc:'Bright and minimal',icon:Sun},{id:'dark',name:'Dark',desc:'Low-light workspace',icon:Moon},{id:'glass',name:'Glass',desc:'Frosted translucent surfaces',icon:GlassWater}];
+export default function Settings(){
+ let storedUser={};try{storedUser=JSON.parse(localStorage.getItem('jobportal_user_data')||'{}')}catch{storedUser={}}
+ const user=storedUser;
+ const [theme,setTheme]=useState(localStorage.getItem('careerpilot_theme')||'light');
+ const [accent,setAccent]=useState(localStorage.getItem('careerpilot_accent')||'#635bdb');
+ const [resumes,setResumes]=useState([]); const [payments,setPayments]=useState([]); const [busy,setBusy]=useState(false); const [notice,setNotice]=useState(''); const [subscriptionStatus,setSubscriptionStatus]=useState(user.subscription_status||'free');
+ const token=localStorage.getItem('jobportal_token');
+ const headers={Authorization:`Bearer ${token}`};
+ const applyTheme=(next,color=accent)=>{setTheme(next);localStorage.setItem('careerpilot_theme',next);localStorage.setItem('careerpilot_accent',color);document.documentElement.dataset.theme=next;document.documentElement.style.setProperty('--primary',color);document.documentElement.style.setProperty('--careerpilot-accent',color);document.documentElement.style.setProperty('--primary-hover',color);};
+ useEffect(()=>{applyTheme(theme,accent); Promise.all([fetch(`${API}/profile`,{headers}).then(r=>r.ok?r.json():null),fetch(`${API}/resumes`,{headers}).then(r=>r.ok?r.json():null),fetch(`${API}/payments`,{headers}).then(r=>r.ok?r.json():null)]).then(([profile,r,p])=>{if(profile?.user){localStorage.setItem('jobportal_user_data',JSON.stringify(profile.user));setSubscriptionStatus(profile.user.subscription_status||'free')}setResumes(r?.resumes||[]);setPayments(p?.payments||[])}).catch(()=>{});},[]);
+ const download=async(id,name)=>{const r=await fetch(`${API}/resumes/${id}/download`,{headers});if(!r.ok){setNotice('Could not download resume.');return;}const blob=await r.blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);};
+ const checkout=async()=>{
+  setBusy(true);setNotice('');
+  try{
+   const r=await fetch(`${API}/payments/order`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify({plan:'CareerPilot Pro 30-day pass',amount:49900})});const d=await r.json();if(!r.ok)throw new Error(d.message||'Unable to start checkout.');
+   if(!window.Razorpay){await new Promise((resolve,reject)=>{const s=document.createElement('script');s.src='https://checkout.razorpay.com/v1/checkout.js';s.onload=resolve;s.onerror=reject;document.body.appendChild(s)});}
+   const checkout=new window.Razorpay({key:d.keyId,order_id:d.order.id,amount:d.order.amount,currency:d.order.currency,name:'CareerPilot',description:'Pro monthly subscription',prefill:{name:user.name,email:user.email},theme:{color:accent},handler:async response=>{const v=await fetch(`${API}/payments/verify`,{method:'POST',headers:{...headers,'Content-Type':'application/json'},body:JSON.stringify(response)});const verified=await v.json();setNotice(verified.message||'Payment verification failed.');if(v.ok){setSubscriptionStatus('active');const current=JSON.parse(localStorage.getItem('jobportal_user_data')||'{}');localStorage.setItem('jobportal_user_data',JSON.stringify({...current,subscription_status:'active'}));const history=await fetch(`${API}/payments`,{headers}).then(x=>x.json());setPayments(history.payments||[]);}}});checkout.on('payment.failed',e=>setNotice(e.error?.description||'Payment failed.'));checkout.open();
+  }catch(e){setNotice(e.message||'Checkout could not be opened.')}finally{setBusy(false)}
+ };
+ return <div className="settings-shell"><header className="settings-header"><Link to="/dashboard" className="settings-back"><ArrowLeft size={17}/> Dashboard</Link><div><span className="settings-eyebrow">WORKSPACE PREFERENCES</span><h1>Settings</h1><p>Personalise your workspace, manage your files and subscription.</p></div></header>
+  <section className="settings-profile surface-card"><div className="settings-avatar">{(user.name||user.email||'U').charAt(0).toUpperCase()}</div><div className="settings-profile-copy"><h2>{user.name||'CareerPilot user'}</h2><p>{user.email}</p></div><span className={`role-pill ${user.role==='admin'?'admin':'member'}`}><ShieldCheck size={14}/>{user.role==='admin'?'Administrator':'Member account'}</span></section>
+  <section className="settings-section"><div className="settings-section-title"><div className="settings-section-icon"><Palette/></div><div><h2>Appearance</h2><p>Choose a theme. Your selection is saved on this device.</p></div></div>
+   <div className="theme-grid">{themes.map(t=>{const Icon=t.icon;return <button key={t.id} className={`theme-option ${theme===t.id?'selected':''}`} onClick={()=>applyTheme(t.id)}><div className={`theme-preview ${t.id}`}><span/><span/><span/></div><div className="theme-option-meta"><Icon size={18}/><div><strong>{t.name}</strong><small>{t.desc}</small></div>{theme===t.id&&<CheckCircle2 className="theme-check" size={19}/>}</div></button>})}</div>
+   <div className="accent-row"><div><strong>Accent colour</strong><small>Apply your preferred highlight colour across the app.</small></div><div className="accent-controls"><input aria-label="Accent colour" type="color" value={accent} onChange={e=>{setAccent(e.target.value);applyTheme(theme,e.target.value)}}/><span>{accent.toUpperCase()}</span><button onClick={()=>{setAccent('#635bdb');applyTheme(theme,'#635bdb')}}>Reset</button></div></div>
+  </section>
+  <section className="settings-section"><div className="settings-section-title"><div className="settings-section-icon"><FileText/></div><div><h2>Resume library</h2><p>Your uploaded resumes are stored with your account. Replacements are added as new versions.</p></div></div>
+   <div className="settings-list">{resumes.length?resumes.map((r,i)=><div className="settings-list-row" key={r.id}><div className="file-icon"><FileText size={19}/></div><div className="settings-row-main"><strong>{r.file_name}</strong><small>Version {resumes.length-i} · {(r.file_size/1024).toFixed(0)} KB · {new Date(r.created_at).toLocaleString()}</small></div><button className="icon-action" onClick={()=>download(r.id,r.file_name)} aria-label={`Download ${r.file_name}`}><Download size={18}/></button></div>):<div className="settings-empty">No account-backed resumes yet. Upload one from your dashboard.</div>}</div>
+  </section>
+  <section className="settings-section"><div className="settings-section-title"><div className="settings-section-icon"><CreditCard/></div><div><h2>Subscription & billing</h2><p>Secure checkout and payment history.</p></div></div>
+   <div className="billing-card"><div><span className={`payment-state ${subscriptionStatus === "active" ? "paid" : ""}`}>{subscriptionStatus === "active" ? "Pro active" : "Free plan"}</span><span className="billing-label">CAREERPILOT PRO · 30 DAYS</span><h3>₹499 <small>/ 30 days</small></h3><p>Unlock 30 days of Pro workspace access.</p><ul><li>Resume version history</li><li>Premium workspace experience</li><li>Subscription billing history</li></ul></div><button className="settings-primary" onClick={checkout} disabled={busy}>{busy?'Preparing checkout…':<><Sparkles size={17}/> Subscribe securely</>}</button></div>
+   {notice&&<p className="settings-notice" role="status">{notice}</p>}
+   <h3 className="history-heading">Payment history</h3><div className="settings-list">{payments.length?payments.map(p=><div className="settings-list-row" key={p.id}><div className="file-icon"><CreditCard size={18}/></div><div className="settings-row-main"><strong>{p.plan}</strong><small>{p.razorpay_payment_id||p.razorpay_order_id||'Order pending'} · {new Date(p.created_at).toLocaleString()}</small></div><span className={`payment-state ${p.status}`}>{p.status}</span><strong>₹{(p.amount/100).toFixed(2)}</strong></div>):<div className="settings-empty">No payments recorded yet.</div>}</div>
+  </section>
+  <p className="settings-footnote">Payments are processed by Razorpay. A subscription is activated only after server-side payment signature verification.</p>
+ </div>
 }
