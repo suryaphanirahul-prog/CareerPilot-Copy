@@ -294,7 +294,12 @@ export default function Dashboard() {
 
           <div className="cp-topbar-right">
 
-            <div className="cp-profile">
+            <button
+              type="button"
+              className="cp-profile cp-profile-button"
+              onClick={() => navigate("/settings")}
+              aria-label="Open my profile"
+            >
 
               <div className="cp-avatar">
                 {(userName || "U")
@@ -307,7 +312,7 @@ export default function Dashboard() {
                 <small>Personal Account</small>
               </div>
 
-            </div>
+            </button>
 
           </div>
         </header>

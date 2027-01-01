@@ -29,6 +29,7 @@ import {
 import { useNavigate } from "react-router-dom";
 import { portalLinks } from "../data/portals";
 import { isSaved, saveApplication } from "../utils/applications";
+import { api } from "../utils/api";
 import { matchJobs } from "../utils/jobMatcher";
 import "./Jobs.css";
 
@@ -68,6 +69,31 @@ export default function Jobs() {
       });
     });
   }, []);
+
+  const [account, setAccount] = useState(null);
+  const [applyError, setApplyError] = useState("");
+
+  useEffect(() => {
+    api("/api/account/me").then(setAccount).catch((e) => setApplyError(e.message));
+  }, []);
+
+  const apply = async (job) => {
+    setApplyError("");
+    // Open the tab during the click so the browser does not block it.
+    const tab = window.open("", "_blank");
+    if (tab) tab.opener = null;
+    try {
+      const { url, remaining } = await api("/api/account/unlock", { token: job.applyToken });
+      saveApplication(job, "Applied", url);
+      setAccount((a) => a && { ...a, remaining });
+      if (tab) tab.location.href = url;
+      else window.location.href = url;
+    } catch (e) {
+      tab?.close();
+      if (e.status === 402) navigate("/upgrade");
+      else setApplyError(e.message);
+    }
+  };
 
   const track = (job, status) => {
     saveApplication(job, status);
@@ -569,6 +595,14 @@ export default function Jobs() {
             </div>
           )}
 
+          {account && (
+            <div className="credit-bar">
+              <span>{account.admin ? "Owner: unlimited applies" : `${account.remaining} applies left`}</span>
+              {!account.admin && <button onClick={() => navigate("/upgrade")}>Buy more (₹1 each)</button>}
+            </div>
+          )}
+          {applyError && <p role="alert">{applyError}</p>}
+
           {/* JOB LIST */}
 
           <div className="jobs-list">
@@ -702,16 +736,11 @@ export default function Jobs() {
                         {isSaved(job) ? "Tracked" : "Save"}
                       </button>
 
-                      {job.applyUrl ? (
-                        <a
-                          href={job.applyUrl}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="job-apply-button"
-                        >
+                      {job.applyToken ? (
+                        <button className="job-apply-button" onClick={() => apply(job)}>
                           Apply Now
                           <ExternalLink size={15} />
-                        </a>
+                        </button>
                       ) : (
                         <button className="job-apply-button" disabled>
                           Application unavailable

@@ -1,4 +1,6 @@
 // Live jobs from public company career boards, plus Adzuna (India) if keys are set.
+import { hideLinks } from "../backend/applyToken.js";
+
 const BOARDS = {
   greenhouse: ["phonepe", "postman", "groww", "druva", "rubrik", "databricks", "mongodb", "stripe"],
   lever: ["meesho", "cred", "paytm", "mindtickle"],
@@ -52,5 +54,5 @@ export default async function handler(req, res) {
   const sources = tasks.map((t, i) => ({ name: t.name, count: results[i].value?.length || 0 }));
 
   res.setHeader("Cache-Control", "s-maxage=1800, stale-while-revalidate=3600");
-  res.status(200).json({ jobs, sources });
+  res.status(200).json({ jobs: hideLinks(jobs), sources });
 }

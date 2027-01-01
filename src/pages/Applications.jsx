@@ -19,7 +19,9 @@ export default function Applications() {
           <select value={a.status} onChange={(e) => update(list.map((x) => x.id === a.id ? { ...x, status: e.target.value } : x))}>
             {["Saved", "Applied", "Interview", "Offer", "Rejected"].map((s) => <option key={s}>{s}</option>)}
           </select>
-          <a href={a.applyUrl} target="_blank" rel="noopener noreferrer">Open job</a>
+          {a.applyUrl
+            ? <a href={a.applyUrl} target="_blank" rel="noopener noreferrer">Open job</a>
+            : <Link to="/jobs">Apply from Jobs page</Link>}
           <button onClick={() => update(list.filter((x) => x.id !== a.id))}>Remove</button>
         </div>
       ))}

@@ -1440,3 +1440,5 @@
 }
 
 .portal-links a { display: inline-block; margin: 4px 10px 4px 0; }
+.credit-bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between; margin: 12px 0; font-weight: 600; }
+.credit-bar button { cursor: pointer; padding: 8px 14px; border-radius: 8px; border: 1px solid #6366f1; background: transparent; color: inherit; }

@@ -8,6 +8,8 @@ import Dashboard from "./pages/Dashboard";
 import Jobs from "./pages/Jobs";
 import Applications from "./pages/Applications";
 import Settings from "./pages/Settings";
+import { ForgotPassword, ResetPassword } from "./pages/Password";
+import Upgrade from "./pages/Upgrade";
 
 function ProtectedRoute({ children }) {
   const user = localStorage.getItem("jobportal_user");
@@ -35,6 +37,9 @@ export default function App() {
       />
 
       <Route path="/signup" element={<Signup />} />
+      <Route path="/forgot" element={<ForgotPassword />} />
+      <Route path="/reset" element={<ResetPassword />} />
+      <Route path="/upgrade" element={<ProtectedRoute><Upgrade /></ProtectedRoute>} />
 
       <Route
         path="/dashboard"

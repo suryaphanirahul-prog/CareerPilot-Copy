@@ -193,6 +193,8 @@ export default function Login() {
               </button>
             </div>
 
+            <p className="auth-switch"><Link to="/forgot">Forgot password?</Link></p>
+
             <button
               type="submit"
               className="auth-primary-btn"
