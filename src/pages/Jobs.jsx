@@ -1,5 +1,5 @@
 
-import React, { useMemo, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import {
   Search,
   MapPin,
@@ -27,7 +27,8 @@ import {
 } from "lucide-react";
 
 import { useNavigate } from "react-router-dom";
-import jobs from "../data/jobs";
+import { portalLinks } from "../data/portals";
+import { isSaved, saveApplication } from "../utils/applications";
 import { matchJobs } from "../utils/jobMatcher";
 import "./Jobs.css";
 
@@ -48,6 +49,26 @@ export default function Jobs() {
     () => localStorage.getItem(THEME_KEY) || "light"
   );
 
+  const [jobs, setJobs] = useState([]);
+  const [feed, setFeed] = useState({ loading: true, error: "", sources: [] });
+  const [limit, setLimit] = useState(30);
+  const [, setTick] = useState(0);
+
+  useEffect(() => {
+    fetch("/api/jobs")
+      .then((r) => (r.ok ? r.json() : Promise.reject(new Error("Job feed is unavailable."))))
+      .then((data) => {
+        setJobs(data.jobs);
+        setFeed({ loading: false, error: "", sources: data.sources });
+      })
+      .catch((e) => setFeed({ loading: false, error: e.message, sources: [] }));
+  }, []);
+
+  const track = (job, status) => {
+    saveApplication(job, status);
+    setTick((n) => n + 1);
+  };
+
   const resumeText = localStorage.getItem(RESUME_KEY) || "";
 
   const hasResume = resumeText.trim().length > 0;
@@ -66,7 +87,7 @@ export default function Jobs() {
 
     const results = matchJobs(resumeText, jobs);
     return Array.isArray(results) ? results : [];
-  }, [resumeText]);
+  }, [resumeText, jobs]);
 
   const locations = useMemo(
     () => [
@@ -75,7 +96,7 @@ export default function Jobs() {
         jobs.map((job) => job.location).filter(Boolean)
       )
     ],
-    []
+    [jobs]
   );
 
   const workModes = useMemo(
@@ -85,7 +106,7 @@ export default function Jobs() {
         jobs.map((job) => job.workMode).filter(Boolean)
       )
     ],
-    []
+    [jobs]
   );
 
   const filteredJobs = useMemo(() => {
@@ -331,7 +352,7 @@ export default function Jobs() {
           <div className="jobs-search-heading">
             <div>
               <h2>Find your perfect role</h2>
-              <p>Search thousands of possibilities using your skills.</p>
+              <p>Search company career boards, or open the same search on job portals.</p>
             </div>
 
             <div className="jobs-search-label">
@@ -384,6 +405,19 @@ export default function Jobs() {
               Search Jobs
             </button>
           </div>
+
+          <p className="portal-links">
+            Also search on:{" "}
+            {portalLinks(search).map((p) => (
+              <a key={p.name} href={p.url} target="_blank" rel="noopener noreferrer">{p.name}</a>
+            ))}
+          </p>
+
+          {feed.loading && <p>Loading live jobs...</p>}
+          {feed.error && <p role="alert">{feed.error} Use the portal links above.</p>}
+          {!feed.loading && !feed.error && (
+            <p>Loaded from: {feed.sources.filter((s) => s.count).map((s) => `${s.name} (${s.count})`).join(", ") || "no sources responded"}</p>
+          )}
 
           {/* FILTERS */}
 
@@ -534,7 +568,7 @@ export default function Jobs() {
 
           <div className="jobs-list">
             {filteredJobs.length > 0 ? (
-              filteredJobs.map((job, index) => {
+              filteredJobs.slice(0, limit).map((job, index) => {
                 const score = Number(job.matchScore || 0);
                 const matchedSkills = job.matchedSkills || [];
                 const missingSkills = job.missingSkills || [];
@@ -655,6 +689,14 @@ export default function Jobs() {
                         Source: {job.source || "Job listing"}
                       </div>
 
+                      <button
+                        className="job-apply-button"
+                        onClick={() => track(job, "Saved")}
+                        disabled={isSaved(job)}
+                      >
+                        {isSaved(job) ? "Tracked" : "Save"}
+                      </button>
+
                       {job.applyUrl ? (
                         <a
                           href={job.applyUrl}
@@ -693,6 +735,12 @@ export default function Jobs() {
               </div>
             )}
           </div>
+
+          {filteredJobs.length > limit && (
+            <button className="job-apply-button" onClick={() => setLimit(limit + 30)}>
+              Show more
+            </button>
+          )}
         </section>
 
         {/* FOOTER */}

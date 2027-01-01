@@ -4,7 +4,9 @@ import "dotenv/config";
 
 const { Pool } = pg;
 
-const pool = new Pool({
+const pool = new Pool(process.env.DATABASE_URL
+  ? { connectionString: process.env.DATABASE_URL, ssl: { rejectUnauthorized: true } }
+  : {
   user: process.env.DB_USER,
   host: process.env.DB_HOST,
   database: process.env.DB_NAME,
